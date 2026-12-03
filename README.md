@@ -1,0 +1,52 @@
+# freeshow-flake
+
+Nix flake for [FreeShow](https://freeshow.app), free and open-source presentation software for song lyrics, media and Bibles.
+
+It wraps the official [release AppImage](https://github.com/ChurchApps/FreeShow/releases) with `appimageTools.wrapType2` and installs the desktop entry and icons. Upstream prebuilt binaries are used, not a source build.
+
+Supported systems: `x86_64-linux`, `aarch64-linux`.
+
+## Usage
+
+Run without installing:
+
+```sh
+nix run github:<user>/freeshow-flake
+```
+
+### NixOS
+
+```nix
+# flake.nix
+{
+  inputs.freeshow.url = "github:<user>/freeshow-flake";
+
+  outputs = { nixpkgs, freeshow, ... }: {
+    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+      modules = [
+        ({ pkgs, ... }: {
+          environment.systemPackages = [ freeshow.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+        })
+      ];
+    };
+  };
+}
+```
+
+Home Manager works the same way with `home.packages`. There is also an overlay, `overlays.default`, which adds `pkgs.freeshow`.
+
+`programs.appimage` is not needed: the AppImage is extracted at build time.
+
+## Updating
+
+1. Set `version` in `package.nix`.
+2. Get the new hashes:
+   ```sh
+   nix store prefetch-file https://github.com/ChurchApps/FreeShow/releases/download/v<version>/FreeShow-<version>-x86_64.AppImage
+   nix store prefetch-file https://github.com/ChurchApps/FreeShow/releases/download/v<version>/FreeShow-<version>-arm64.AppImage
+   ```
+3. `nix build` and commit.
+
+## License
+
+FreeShow is GPL-3.0, by [ChurchApps](https://github.com/ChurchApps/FreeShow). This flake is not affiliated with upstream.
