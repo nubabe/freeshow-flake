@@ -11,7 +11,7 @@ Supported systems: `x86_64-linux`, `aarch64-linux`.
 Run without installing:
 
 ```sh
-nix run github:<user>/freeshow-flake
+nix run github:nubabe/freeshow-flake
 ```
 
 ### NixOS
@@ -19,7 +19,7 @@ nix run github:<user>/freeshow-flake
 ```nix
 # flake.nix
 {
-  inputs.freeshow.url = "github:<user>/freeshow-flake";
+  inputs.freeshow.url = "github:nubabe/freeshow-flake";
 
   outputs = { nixpkgs, freeshow, ... }: {
     nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
