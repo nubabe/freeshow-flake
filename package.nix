@@ -35,13 +35,23 @@ in
 appimageTools.wrapType2 {
   inherit pname version src;
 
-  # Runtime deps the upstream .deb declares (libltc, avahi, fontconfig, uuid-runtime).
   extraPkgs =
     pkgs: with pkgs; [
+      # Runtime deps the upstream .deb declares (libltc, avahi, fontconfig, uuid-runtime).
       libltc
       avahi
       fontconfig
       util-linux
+
+      # VA-API hardware video decode. libva loads drivers from /run/opengl-driver/lib/dri,
+      # i.e. whatever hardware.graphics.extraPackages provides on the host.
+      libva
+      # FreeShow's GPU health check only scans FHS paths like /usr/lib/dri for
+      # *_drv_video.so, so expose the host's driver dir there too.
+      (runCommand "freeshow-dri-link" { } ''
+        mkdir -p $out/lib
+        ln -s /run/opengl-driver/lib/dri $out/lib/dri
+      '')
     ];
 
   extraInstallCommands = ''
