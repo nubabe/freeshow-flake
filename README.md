@@ -2,7 +2,7 @@
 
 Nix flake for [FreeShow](https://freeshow.app), free and open-source presentation software for song lyrics, media and Bibles.
 
-It wraps the official [release AppImage](https://github.com/ChurchApps/FreeShow/releases) with `appimageTools.wrapType2` and installs the desktop entry and icons. Upstream prebuilt binaries are used, not a source build.
+It wraps the official [release AppImage](https://github.com/ChurchApps/FreeShow/releases) with `appimageTools` and installs the desktop entry and icons. Upstream prebuilt binaries are used, not a source build.
 
 Supported systems: `x86_64-linux`, `aarch64-linux`.
 
@@ -36,6 +36,21 @@ nix run github:nubabe/freeshow-flake
 Home Manager works the same way with `home.packages`. There is also an overlay, `overlays.default`, which adds `pkgs.freeshow`.
 
 `programs.appimage` is not needed: the AppImage is extracted at build time.
+
+## Hardware video decoding
+
+FreeShow decodes video through VA-API. The driver comes from your NixOS config, for example on Intel:
+
+```nix
+hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];
+```
+
+The package differs from the upstream AppImage in two ways to make this work:
+
+- `libva` is added to the sandbox, and the host's `/run/opengl-driver/lib/dri` is linked to `/usr/lib/dri`, where FreeShow looks for drivers.
+- The bundled `@sentry/electron` is patched (`asar-replace.js`). Its renderer-ANR integration calls `app.commandLine.appendSwitch('enable-features', …)` after FreeShow does, which replaces FreeShow's VA-API features, so upstream builds always decode on the CPU and show a "Hardware video decoding is unavailable" warning. The patch makes Sentry add its feature to the existing list instead.
+
+If a new release changes that Sentry code, the patch fails and the build stops, so the auto-update job won't push a version without it.
 
 ## Updating
 

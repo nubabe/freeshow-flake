@@ -4,6 +4,7 @@
   appimageTools,
   fetchurl,
   imagemagick,
+  nodejs,
 }:
 
 let
@@ -30,10 +31,30 @@ let
     inherit (source) hash;
   };
 
-  appimageContents = appimageTools.extract { inherit pname version src; };
+  # @sentry/electron's renderer-ANR integration does
+  #   app.commandLine.appendSwitch('enable-features', 'DocumentPolicyIncludeJSCallStacksInCrashReports')
+  # after FreeShow appended its own --enable-features. The later value replaces the
+  # earlier one, so FreeShow's VA-API features (AcceleratedVideoDecodeLinuxGL, ...)
+  # never reach Chromium and video decodes on the CPU. Make Sentry merge instead.
+  sentryAnr = "node_modules/@sentry/electron/main/integrations/renderer-anr.js";
+  sentrySwitch = "appendSwitch('enable-features', 'DocumentPolicyIncludeJSCallStacksInCrashReports')";
+  sentrySwitchMerged = "appendSwitch('enable-features', [require('electron').app.commandLine.getSwitchValue('enable-features'), 'DocumentPolicyIncludeJSCallStacksInCrashReports'].filter(Boolean).join(','))";
+
+  appimageContents = appimageTools.extract {
+    inherit pname version src;
+    postExtract = ''
+      ${lib.getExe nodejs} ${./asar-replace.js} $out/resources/app.asar \
+        ${lib.escapeShellArgs [
+          sentryAnr
+          sentrySwitch
+          sentrySwitchMerged
+        ]}
+    '';
+  };
 in
-appimageTools.wrapType2 {
+appimageTools.wrapAppImage {
   inherit pname version src;
+  contents = appimageContents;
 
   extraPkgs =
     pkgs: with pkgs; [
