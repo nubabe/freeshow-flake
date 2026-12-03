@@ -1,0 +1,60 @@
+name: Update FreeShow
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v31
+
+      - name: Check for new release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(grep -m1 'version = "' package.nix | cut -d'"' -f2)
+          # /releases/latest skips prereleases (betas)
+          latest=$(gh api repos/ChurchApps/FreeShow/releases/latest --jq .tag_name | sed 's/^v//')
+          echo "current=$current latest=$latest"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          if [ "$current" != "$latest" ]; then
+            echo "update=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update version and hashes
+        if: steps.check.outputs.update == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.latest }}
+        run: |
+          base="https://github.com/ChurchApps/FreeShow/releases/download/v$VERSION"
+          for pair in x86_64:x86_64 aarch64:arm64; do
+            arch=${pair#*:}
+            hash=$(nix store prefetch-file --json "$base/FreeShow-$VERSION-$arch.AppImage" | jq -r .hash)
+            sed -i "/arch = \"$arch\";/{n;s|hash = \".*\";|hash = \"$hash\";|}" package.nix
+          done
+          sed -i "0,/version = \".*\";/s//version = \"$VERSION\";/" package.nix
+          git diff
+
+      - name: Build
+        if: steps.check.outputs.update == 'true'
+        run: nix build .#freeshow --print-build-logs
+
+      - name: Commit and push
+        if: steps.check.outputs.update == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.latest }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore: update freeshow ${{ steps.check.outputs.current }} -> $VERSION"
+          git push

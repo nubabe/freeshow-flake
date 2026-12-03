@@ -39,6 +39,8 @@ Home Manager works the same way with `home.packages`. There is also an overlay, 
 
 ## Updating
 
+A daily GitHub Action (`.github/workflows/update.yml`) checks for new stable releases, updates `package.nix`, builds and pushes. It can also be run manually from the Actions tab. To update by hand:
+
 1. Set `version` in `package.nix`.
 2. Get the new hashes:
    ```sh
