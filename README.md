@@ -52,6 +52,16 @@ The package differs from the upstream AppImage in two ways to make this work:
 
 If a new release changes that Sentry code, the patch fails and the build stops, so the auto-update job won't push a version without it.
 
+## Wayland
+
+FreeShow runs on XWayland by default. Like the Electron apps in nixpkgs, it runs natively on Wayland when `NIXOS_OZONE_WL=1` is set and `WAYLAND_DISPLAY` is present:
+
+```nix
+environment.sessionVariables.NIXOS_OZONE_WL = "1";
+```
+
+On native Wayland, apps can't position their own windows, so FreeShow can't move an output window to the screen chosen in its settings. The compositor places it instead. Use a compositor window rule to send it to the right screen (the window title is the output's name, `Output` by default), or start FreeShow with `freeshow --ozone-platform=x11` to keep only FreeShow on XWayland.
+
 ## Updating
 
 A daily GitHub Action (`.github/workflows/update.yml`) checks for new stable releases, updates `package.nix`, builds and pushes. It can also be run manually from the Actions tab. To update by hand:

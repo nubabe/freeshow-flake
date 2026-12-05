@@ -4,6 +4,7 @@
   appimageTools,
   fetchurl,
   imagemagick,
+  makeWrapper,
   nodejs,
 }:
 
@@ -55,6 +56,7 @@ in
 appimageTools.wrapAppImage {
   inherit pname version src;
   contents = appimageContents;
+  nativeBuildInputs = [ makeWrapper ];
 
   extraPkgs =
     pkgs: with pkgs; [
@@ -76,6 +78,11 @@ appimageTools.wrapAppImage {
     ];
 
   extraInstallCommands = ''
+    # Electron ignores NIXOS_OZONE_WL; nixpkgs Electron wrappers turn it into flags.
+    # Same convention here, so FreeShow runs on native Wayland instead of XWayland.
+    wrapProgram $out/bin/freeshow \
+      --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime=true}}"
+
     # Desktop entry
     install -Dm444 ${appimageContents}/freeshow.desktop -t $out/share/applications
     substituteInPlace $out/share/applications/freeshow.desktop \
