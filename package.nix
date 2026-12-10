@@ -10,16 +10,16 @@
 
 let
   pname = "freeshow";
-  version = "1.6.7";
+  version = "1.6.8";
 
   sources = {
     x86_64-linux = {
       arch = "x86_64";
-      hash = "sha256-vGogtv8JddR1MhXzCko/MFzSdHO9sObwKlamMQZMNe8=";
+      hash = "sha256-f4KAacsbVjr3m3lqdP5Kac5Wv0P3AL7MK8G3rkrpyt4=";
     };
     aarch64-linux = {
       arch = "arm64";
-      hash = "sha256-/sRLRwHAXBA75V6wRSOWpbIRUWPCOkh6QteNRz0PRX0=";
+      hash = "sha256-i2ds3aiOu9iewGQ9lNt/aJlgE+LUblFQ2ndK/+ih15w=";
     };
   };
 
